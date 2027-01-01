@@ -16,6 +16,25 @@ class AudioWavRecorder(private val outFile: File) {
 
     companion object {
         const val SAMPLE_RATE = 16000
+
+        fun wavHeader(dataLen: Long): ByteArray {
+            val byteRate = SAMPLE_RATE * 2L // mono 16-bit
+            return ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
+                put("RIFF".toByteArray())
+                putInt((36 + dataLen).toInt())
+                put("WAVE".toByteArray())
+                put("fmt ".toByteArray())
+                putInt(16)
+                putShort(1) // PCM
+                putShort(1) // mono
+                putInt(SAMPLE_RATE)
+                putInt(byteRate.toInt())
+                putShort(2) // block align
+                putShort(16) // bits per sample
+                put("data".toByteArray())
+                putInt(dataLen.toInt())
+            }.array()
+        }
     }
 
     private var recorder: AudioRecord? = null
@@ -107,24 +126,5 @@ class AudioWavRecorder(private val outFile: File) {
         } catch (_: InterruptedException) {
         }
         writerThread = null
-    }
-
-    private fun wavHeader(dataLen: Long): ByteArray {
-        val byteRate = SAMPLE_RATE * 2L // mono 16-bit
-        return ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
-            put("RIFF".toByteArray())
-            putInt((36 + dataLen).toInt())
-            put("WAVE".toByteArray())
-            put("fmt ".toByteArray())
-            putInt(16)
-            putShort(1) // PCM
-            putShort(1) // mono
-            putInt(SAMPLE_RATE)
-            putInt(byteRate.toInt())
-            putShort(2) // block align
-            putShort(16) // bits per sample
-            put("data".toByteArray())
-            putInt(dataLen.toInt())
-        }.array()
     }
 }

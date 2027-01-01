@@ -1,20 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- One UI light theme tokens -->
-    <color name="oneui_primary">#0381FE</color>
-    <color name="oneui_primary_dark">#0072DE</color>
-    <color name="oneui_background">#FAFAFA</color>
-    <color name="oneui_surface">#FFFFFF</color>
-    <color name="oneui_on_surface">#000000</color>
-    <color name="oneui_on_surface_variant">#555555</color>
+    <!-- Vercel / Geist tokens -->
+    <color name="ink">#171717</color>
+    <color name="body">#4D4D4D</color>
+    <color name="mute">#8F8F8F</color>
+    <color name="hairline">#EBEBEB</color>
+    <color name="canvas">#FAFAFA</color>
+    <color name="canvas_elevated">#FFFFFF</color>
+    <color name="link">#0070F3</color>
+    <color name="error">#EE0000</color>
 
     <style name="Theme.Toktok" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/oneui_primary</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorPrimaryContainer">@color/oneui_primary</item>
-        <item name="android:windowBackground">@color/oneui_background</item>
-        <item name="colorSurface">@color/oneui_surface</item>
-        <item name="colorOnSurface">@color/oneui_on_surface</item>
-        <item name="colorOnSurfaceVariant">@color/oneui_on_surface_variant</item>
+        <item name="colorPrimary">@color/ink</item>
+        <item name="colorOnPrimary">@color/canvas_elevated</item>
+        <item name="colorPrimaryContainer">@color/ink</item>
+        <item name="colorSurface">@color/canvas_elevated</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/body</item>
+        <item name="colorOutline">@color/hairline</item>
+        <item name="colorError">@color/error</item>
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="android:navigationBarColor">@color/canvas</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="fontFamily">@font/geist</item>
+        <item name="materialButtonStyle">@style/Toktok.Button</item>
+        <item name="materialSwitchStyle">@style/Toktok.Switch</item>
+        <item name="textInputStyle">@style/Toktok.Field</item>
+        <item name="bottomSheetDialogTheme">@style/Toktok.SheetDialog</item>
+    </style>
+
+    <style name="Toktok.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="cornerRadius">6dp</item>
+    </style>
+
+    <style name="Toktok.Button.Ghost" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="backgroundTint">@color/canvas_elevated</item>
+        <item name="strokeColor">@color/hairline</item>
+        <item name="cornerRadius">6dp</item>
+    </style>
+
+    <style name="Toktok.Link" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/body</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="cornerRadius">6dp</item>
+    </style>
+
+    <style name="Toktok.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="trackTint">@color/switch_track</item>
+        <item name="thumbTint">@color/canvas_elevated</item>
+        <item name="trackDecorationTint">@android:color/transparent</item>
+    </style>
+
+    <style name="Toktok.Field" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="hintEnabled">false</item>
+        <item name="boxStrokeColor">@color/field_stroke</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">1dp</item>
+        <item name="boxCornerRadiusTopStart">6dp</item>
+        <item name="boxCornerRadiusTopEnd">6dp</item>
+        <item name="boxCornerRadiusBottomStart">6dp</item>
+        <item name="boxCornerRadiusBottomEnd">6dp</item>
+        <item name="boxBackgroundColor">@color/canvas_elevated</item>
+        <item name="endIconTint">@color/mute</item>
+    </style>
+
+    <style name="Toktok.SheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Toktok.Sheet</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+
+    <style name="Toktok.Sheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/canvas_elevated</item>
+        <item name="android:maxWidth">640dp</item>
+    </style>
+
+    <style name="Text.Eyebrow" parent="">
+        <item name="android:fontFamily">@font/geist_mono</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/mute</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_marginTop">28dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <style name="Text.Label" parent="">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+    </style>
+
+    <style name="Text.Heading" parent="">
+        <item name="android:fontFamily">@font/geist_semibold</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
+    <style name="Text.Caption" parent="">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/body</item>
     </style>
 </resources>

@@ -20,6 +20,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
@@ -40,6 +41,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * Foreground service owning the floating voice-dictation button.
@@ -283,7 +285,7 @@ class ToktokOverlayService : Service() {
     }
 
     private fun addRecPill() {
-        val v = LayoutInflater.from(this).inflate(R.layout.overlay_recording, null)
+        val v = LayoutInflater.from(themed).inflate(R.layout.overlay_recording, null)
         recTimer = v.findViewById(R.id.recTimer)
         waveform = v.findViewById(R.id.waveform)
         recDot = v.findViewById(R.id.recDot)
@@ -306,7 +308,7 @@ class ToktokOverlayService : Service() {
     }
 
     private fun addProcView() {
-        val v = LayoutInflater.from(this).inflate(R.layout.overlay_processing, null)
+        val v = LayoutInflater.from(themed).inflate(R.layout.overlay_processing, null)
         procText = v.findViewById(R.id.procText)
         v.findViewById<Button>(R.id.procCancel)?.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -427,6 +429,9 @@ class ToktokOverlayService : Service() {
         }
     }
 
+    /** Services don't get the app theme on their own. */
+    private val themed by lazy { ContextThemeWrapper(this, R.style.Theme_Toktok) }
+
     // ---- recording pipeline ----
 
     private fun startRecording() {
@@ -438,8 +443,17 @@ class ToktokOverlayService : Service() {
             resetRecordUi()
             return
         }
-        if (Prefs.getApiKey(this).isBlank()) {
-            Toast.makeText(this, R.string.need_api_key, Toast.LENGTH_SHORT).show()
+        val targets = listOfNotNull(
+            Prefs.sttEndpoint(this),
+            Prefs.corrEndpoint(this).takeUnless { Prefs.isSkipCorrection(this) }
+        )
+        val problem = when {
+            targets.any { !Endpoint.isValidUrl(it.baseUrl) } -> R.string.need_https
+            targets.any { it.isOpenRouter && it.apiKey.isBlank() } -> R.string.need_api_key
+            else -> null
+        }
+        if (problem != null) {
+            Toast.makeText(this, problem, Toast.LENGTH_SHORT).show()
             resetRecordUi()
             return
         }
@@ -453,6 +467,7 @@ class ToktokOverlayService : Service() {
         recorder = rec
         recordFile = file
         recording = true
+        targets.forEach { SpeechApi.warmUp(it) }
         startTime = SystemClock.elapsedRealtime()
         // Keep the button visible: hiding it mid-gesture makes the system
         // send ACTION_CANCEL, which would kill the recording instantly.
@@ -550,29 +565,62 @@ class ToktokOverlayService : Service() {
         setVisible(ToktokAccessibilityService.isKeyboardVisible)
     }
 
+    /** Uses [fallback] only when the main server is unreachable or broken. */
+    private suspend fun withFallback(
+        main: Endpoint, fallback: Endpoint?, block: suspend (Endpoint) -> String
+    ): String = try {
+        block(main)
+    } catch (e: IOException) {
+        if (fallback == null || (e is ApiException && e.code < 500)) throw e
+        block(fallback)
+    }
+
     private suspend fun processFile(file: File) {
         try {
             showProcessing(R.string.step_stt)
-            val key = Prefs.getApiKey(this)
-            val provider = Prefs.getProvider(this).takeIf { it.isNotBlank() }
+            val started = SystemClock.elapsedRealtime()
             val bytes = withContext(Dispatchers.IO) { file.readBytes() }
-            val raw = OpenRouterClient.transcribe(
-                key, Prefs.getSttModel(this).ifBlank { Prefs.DEFAULT_STT_MODEL },
-                bytes, null, provider
-            )
+            val words = Prefs.getWords(this)
+            val stt = Prefs.sttEndpoint(this)
+            val raw = withFallback(
+                stt, Prefs.fallbackFor(this, stt, Prefs.DEFAULT_STT_MODEL)
+            ) { SpeechApi.transcribe(it, bytes, words) }
+            val sttDone = SystemClock.elapsedRealtime()
             if (raw.isBlank()) {
                 Toast.makeText(this, R.string.empty_result, Toast.LENGTH_SHORT).show()
                 return
             }
-            val text = if (Prefs.isSkipCorrection(this)) {
+            var correction = Timing.Correction.DONE
+            val polished = if (Prefs.isSkipCorrection(this)) {
+                correction = Timing.Correction.SKIPPED
                 raw
             } else {
                 showProcessing(R.string.step_correct)
-                OpenRouterClient.correct(
-                    key, Prefs.getCorrModel(this).ifBlank { Prefs.DEFAULT_CORR_MODEL },
-                    raw, provider
-                ).ifBlank { raw }
+                val corr = Prefs.corrEndpoint(this)
+                try {
+                    withFallback(
+                        corr, Prefs.fallbackFor(this, corr, Prefs.DEFAULT_CORR_MODEL)
+                    ) { SpeechApi.correct(it, raw, words) }.ifBlank { raw }
+                } catch (e: IOException) {
+                    // Don't lose what was said just because polishing failed.
+                    correction = Timing.Correction.FAILED
+                    val message = if (e is ApiException && e.isUnauthorized) {
+                        R.string.correct_unauthorized
+                    } else {
+                        R.string.correct_failed
+                    }
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    raw
+                }
             }
+            val text = SpeechApi.dropWordPeriod(polished)
+            val finished = SystemClock.elapsedRealtime()
+            Prefs.setLastTiming(
+                this, Timing(
+                    (bytes.size - 44) / 32000f, (sttDone - started) / 1000f,
+                    (finished - sttDone) / 1000f, correction
+                )
+            )
             if (ToktokAccessibilityService.insertText(text)) {
                 Toast.makeText(this, R.string.done, Toast.LENGTH_SHORT).show()
             } else {

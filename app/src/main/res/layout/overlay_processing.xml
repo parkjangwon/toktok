@@ -6,14 +6,15 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="16dp"
-    android:paddingTop="12dp"
+    android:paddingTop="4dp"
     android:paddingEnd="8dp"
-    android:paddingBottom="12dp">
+    android:paddingBottom="4dp">
 
     <ProgressBar
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:indeterminate="true" />
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:indeterminate="true"
+        android:indeterminateTint="@color/canvas_elevated" />
 
     <TextView
         android:id="@+id/procText"
@@ -26,6 +27,8 @@
 
     <Button
         android:id="@+id/procCancel"
+        style="@style/Toktok.Link"
+        android:textColor="@color/canvas_elevated"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"

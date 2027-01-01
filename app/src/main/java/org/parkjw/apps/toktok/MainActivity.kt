@@ -3,6 +3,7 @@ package org.parkjw.apps.toktok
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -15,13 +16,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import androidx.core.widget.addTextChangedListener
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.parkjw.apps.toktok.databinding.ActivityMainBinding
+import org.parkjw.apps.toktok.databinding.RowItemBinding
 
-/** Settings screen: API key, models, toggles, permissions. */
+/** Home screen: status, missing permissions, a place to try it, and settings rows. */
 class MainActivity : AppCompatActivity() {
 
     companion object {
@@ -78,28 +82,13 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        binding.apiKey.setText(Prefs.getApiKey(this))
-        binding.sttModel.setText(Prefs.getSttModel(this))
-        binding.correctionModel.setText(Prefs.getCorrModel(this))
-        binding.provider.setText(Prefs.getProvider(this))
-
-        binding.apiKey.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) Prefs.setApiKey(this, binding.apiKey.text.toString().trim())
+        SettingsSheets(this, scope, ::refresh).let { sheets ->
+            binding.rowStt.root.setOnClickListener { sheets.showStt() }
+            binding.rowCorr.root.setOnClickListener { sheets.showCorrection() }
+            binding.rowWords.root.setOnClickListener { sheets.showWords() }
+            binding.rowOpenRouter.root.setOnClickListener { sheets.showOpenRouter() }
         }
-        binding.sttModel.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) Prefs.setSttModel(this, binding.sttModel.text.toString().trim())
-        }
-        binding.correctionModel.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) Prefs.setCorrModel(this, binding.correctionModel.text.toString().trim())
-        }
-        binding.provider.setText(Prefs.getProvider(this))
-        binding.provider.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) Prefs.setProvider(this, binding.provider.text.toString().trim())
-        }
-        binding.skipCorrection.isChecked = Prefs.isSkipCorrection(this)
-        binding.skipCorrection.setOnCheckedChangeListener { _, checked ->
-            Prefs.setSkipCorrection(this, checked)
-        }
+        binding.testInput.addTextChangedListener { showTiming() }
 
         binding.toggleOverlay.setOnClickListener {
             if (ToktokOverlayService.running) {
@@ -116,16 +105,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnOverlay.setOnClickListener { openOverlaySettings() }
-        binding.btnMic.setOnClickListener {
+        binding.permOverlay.root.setOnClickListener { openOverlaySettings() }
+        binding.permMic.root.setOnClickListener {
             ActivityCompat.requestPermissions(
                 this, arrayOf(Manifest.permission.RECORD_AUDIO), 100
             )
         }
-        binding.btnA11y.setOnClickListener {
+        binding.permA11y.root.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        binding.btnNotif.setOnClickListener {
+        binding.permNotif.root.setOnClickListener {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ActivityCompat.requestPermissions(
                     this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101
@@ -160,13 +149,6 @@ class MainActivity : AppCompatActivity() {
         refresh()
     }
 
-    override fun onPause() {
-        Prefs.setApiKey(this, binding.apiKey.text.toString().trim())
-        Prefs.setSttModel(this, binding.sttModel.text.toString().trim())
-        Prefs.setCorrModel(this, binding.correctionModel.text.toString().trim())
-        super.onPause()
-    }
-
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
@@ -179,28 +161,101 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         refresh()
+        // Android stops showing the dialog after repeated denials; open app settings instead.
+        val permission = permissions.firstOrNull() ?: return
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_DENIED &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
+        ) {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        }
     }
 
     private fun refresh() {
-        binding.statusOverlay.text =
-            statusLine(R.string.perm_overlay, Settings.canDrawOverlays(this))
-        binding.statusMic.text = statusLine(R.string.perm_mic, hasMic())
-        binding.statusA11y.text =
-            statusLine(R.string.perm_a11y, ToktokAccessibilityService.isEnabled(this))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            binding.statusNotif.text = statusLine(R.string.perm_notif, hasNotif())
-            binding.btnNotif.isEnabled = true
-        } else {
-            binding.statusNotif.text = getString(R.string.perm_notif_na)
-            binding.btnNotif.isEnabled = false
-        }
-        binding.toggleOverlay.text = getString(
-            if (ToktokOverlayService.running) R.string.overlay_stop else R.string.overlay_start
+        val on = ToktokOverlayService.running
+        binding.statusTitle.setText(if (on) R.string.status_on else R.string.status_off)
+        binding.statusDetail.setText(
+            if (on) R.string.status_on_detail else R.string.status_off_detail
         )
+        binding.statusDot.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (on) R.color.link else R.color.mute)
+        )
+        binding.toggleOverlay.setText(if (on) R.string.overlay_stop else R.string.overlay_start)
+
+        showPermission(
+            binding.permOverlay, R.string.perm_overlay, R.string.perm_overlay_why,
+            Settings.canDrawOverlays(this)
+        )
+        showPermission(binding.permMic, R.string.perm_mic, R.string.perm_mic_why, hasMic())
+        showPermission(
+            binding.permA11y, R.string.perm_a11y, R.string.perm_a11y_why,
+            ToktokAccessibilityService.isEnabled(this)
+        )
+        showPermission(binding.permNotif, R.string.perm_notif, R.string.perm_notif_why, hasNotif())
+        binding.permSection.isVisible = listOf(
+            binding.permOverlay, binding.permMic, binding.permA11y, binding.permNotif
+        ).any { it.root.isVisible }
+
+        showSettings()
+        showTiming()
     }
 
-    private fun statusLine(labelRes: Int, ok: Boolean) =
-        getString(if (ok) R.string.perm_ok_fmt else R.string.perm_need_fmt, getString(labelRes))
+    /** Only missing permissions are listed. */
+    private fun showPermission(row: RowItemBinding, title: Int, why: Int, granted: Boolean) {
+        row.root.isVisible = !granted
+        row.rowTitle.setText(title)
+        row.rowDetail.setText(why)
+    }
+
+    private fun showSettings() {
+        fun describe(e: Endpoint) = getString(
+            R.string.row_endpoint_fmt, e.model,
+            if (e.isOpenRouter) "OpenRouter" else Uri.parse(e.baseUrl).host ?: e.baseUrl
+        )
+        binding.rowStt.rowTitle.setText(R.string.section_stt)
+        binding.rowStt.rowDetail.text = describe(Prefs.sttEndpoint(this))
+        binding.rowCorr.rowTitle.setText(R.string.section_corr)
+        binding.rowCorr.rowDetail.text =
+            if (Prefs.isSkipCorrection(this)) getString(R.string.row_corr_off)
+            else describe(Prefs.corrEndpoint(this))
+        val words = Prefs.getWords(this).size
+        binding.rowWords.rowTitle.setText(R.string.section_words)
+        binding.rowWords.rowDetail.text =
+            if (words == 0) getString(R.string.row_words_none)
+            else getString(R.string.row_words_fmt, words)
+        val key = getString(
+            if (Prefs.getApiKey(this).isBlank()) R.string.row_key_none else R.string.row_key_set
+        )
+        binding.rowOpenRouter.rowTitle.text = "OpenRouter"
+        binding.rowOpenRouter.rowDetail.text =
+            if (Prefs.isFallback(this)) getString(R.string.row_fallback_on, key) else key
+    }
+
+    private fun showTiming() {
+        val t = Prefs.getLastTiming(this)
+        fun seconds(v: Float) = getString(R.string.time_fmt, v)
+        val failed = t?.correction == Timing.Correction.FAILED
+        binding.timeStt.text = t?.let { seconds(it.stt) } ?: "–"
+        binding.timeCorr.text = when (t?.correction) {
+            null -> "–"
+            Timing.Correction.DONE -> seconds(t.corr)
+            Timing.Correction.SKIPPED -> getString(R.string.time_skipped)
+            Timing.Correction.FAILED -> getString(R.string.time_failed)
+        }
+        binding.timeCorr.setTextColor(
+            ContextCompat.getColor(this, if (failed) R.color.error else R.color.ink)
+        )
+        binding.timeTotal.text = t?.let { seconds(it.stt + it.corr) } ?: "–"
+        binding.timeNote.text = when {
+            t == null -> getString(R.string.time_note_none)
+            failed -> getString(R.string.time_note_failed)
+            else -> getString(R.string.time_note_fmt, t.speech)
+        }
+    }
 
     private fun hasMic() = ContextCompat.checkSelfPermission(
         this, Manifest.permission.RECORD_AUDIO
@@ -219,6 +274,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshButtonPreview() {
         val custom = Prefs.getButtonImagePath(this)
+        binding.resetImage.isVisible = custom != null
         if (custom != null) {
             try {
                 val bmp = BitmapFactory.decodeFile(custom)

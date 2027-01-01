@@ -14,6 +14,15 @@ object Prefs {
     const val KEY_BTN_IMAGE = "button_image_path"
     const val KEY_PROVIDER = "preferred_provider"
     const val KEY_SKIP_CORRECTION = "skip_correction"
+    const val KEY_STT_URL = "stt_url"
+    const val KEY_STT_KEY = "stt_key"
+    const val KEY_STT_PROVIDER = "stt_provider"
+    const val KEY_CORR_URL = "correction_url"
+    const val KEY_CORR_KEY = "correction_key"
+    const val KEY_CORR_PROVIDER = "correction_provider"
+    const val KEY_FALLBACK = "fallback_openrouter"
+    const val KEY_WORDS = "user_words"
+    const val KEY_LAST_TIMING = "last_timing"
 
     const val DEFAULT_STT_MODEL = "openai/whisper-large-v3"
     const val DEFAULT_CORR_MODEL = "deepseek/deepseek-v4.1-flash"
@@ -68,18 +77,78 @@ object Prefs {
         }
     }
 
-    fun getProvider(c: Context): String = try {
-        secure(c).getString(KEY_PROVIDER, "") ?: ""
+    private fun read(c: Context, key: String, default: String = ""): String = try {
+        secure(c).getString(key, default) ?: default
     } catch (_: Exception) {
-        ""
+        default
     }
 
-    fun setProvider(c: Context, v: String) {
+    private fun write(c: Context, key: String, v: String) {
         try {
-            secure(c).edit().putString(KEY_PROVIDER, v).apply()
+            secure(c).edit().putString(key, v).apply()
         } catch (_: Exception) {
         }
     }
+
+    // Blank URL means OpenRouter.
+    fun getSttUrl(c: Context) = read(c, KEY_STT_URL)
+    fun setSttUrl(c: Context, v: String) = write(c, KEY_STT_URL, v)
+    fun getSttKey(c: Context) = read(c, KEY_STT_KEY)
+    fun setSttKey(c: Context, v: String) = write(c, KEY_STT_KEY, v)
+    fun getCorrUrl(c: Context) = read(c, KEY_CORR_URL)
+    fun setCorrUrl(c: Context, v: String) = write(c, KEY_CORR_URL, v)
+    fun getCorrKey(c: Context) = read(c, KEY_CORR_KEY)
+    fun setCorrKey(c: Context, v: String) = write(c, KEY_CORR_KEY, v)
+
+    // 1.0 had one provider for both steps; it stays the default for each.
+    fun getSttProvider(c: Context) = read(c, KEY_STT_PROVIDER, read(c, KEY_PROVIDER))
+    fun setSttProvider(c: Context, v: String) = write(c, KEY_STT_PROVIDER, v)
+    fun getCorrProvider(c: Context) = read(c, KEY_CORR_PROVIDER, read(c, KEY_PROVIDER))
+    fun setCorrProvider(c: Context, v: String) = write(c, KEY_CORR_PROVIDER, v)
+
+    /** Personal dictionary, one word per line (1.2 also allowed commas). */
+    fun getWords(c: Context): List<String> = splitWords(read(c, KEY_WORDS))
+
+    fun setWords(c: Context, words: List<String>) = write(c, KEY_WORDS, words.joinToString("\n"))
+
+    fun splitWords(text: String): List<String> =
+        text.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    fun sttEndpoint(c: Context) = endpoint(
+        c, getSttUrl(c), getSttKey(c),
+        getSttModel(c).ifBlank { DEFAULT_STT_MODEL }, getSttProvider(c)
+    )
+
+    fun corrEndpoint(c: Context) = endpoint(
+        c, getCorrUrl(c), getCorrKey(c),
+        getCorrModel(c).ifBlank { DEFAULT_CORR_MODEL }, getCorrProvider(c)
+    )
+
+    /** The OpenRouter key goes to OpenRouter only, never to a custom server. */
+    fun endpoint(
+        c: Context, url: String, key: String, model: String, provider: String
+    ): Endpoint {
+        val base = url.ifBlank { Endpoint.OPENROUTER_URL }
+        val usedKey = if (Endpoint.isOpenRouterUrl(base)) getApiKey(c) else key
+        return Endpoint(base, usedKey, model, provider)
+    }
+
+    /** OpenRouter target for when a custom server is down, or null if not allowed. */
+    fun fallbackFor(c: Context, primary: Endpoint, defaultModel: String): Endpoint? {
+        val key = getApiKey(c)
+        if (primary.isOpenRouter || !isFallback(c) || key.isBlank()) return null
+        return Endpoint(Endpoint.OPENROUTER_URL, key, defaultModel)
+    }
+
+    fun isFallback(c: Context) = plain(c).getBoolean(KEY_FALLBACK, false)
+    fun setFallback(c: Context, v: Boolean) =
+        plain(c).edit().putBoolean(KEY_FALLBACK, v).apply()
+
+    fun getLastTiming(c: Context): Timing? =
+        Timing.decode(plain(c).getString(KEY_LAST_TIMING, "") ?: "")
+
+    fun setLastTiming(c: Context, v: Timing) =
+        plain(c).edit().putString(KEY_LAST_TIMING, v.encode()).apply()
 
     fun isSkipCorrection(c: Context): Boolean = try {
         secure(c).getBoolean(KEY_SKIP_CORRECTION, false)

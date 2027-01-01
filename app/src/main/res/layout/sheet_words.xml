@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+<LinearLayout android:layout_width="match_parent"
+    android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="24dp" android:paddingBottom="24dp">
+<TextView android:id="@+id/sheetTitle" style="@style/Text.Heading" android:layout_width="wrap_content"
+    android:layout_height="wrap_content" android:text="@string/section_words" />
+<TextView style="@style/Text.Caption" android:layout_width="match_parent"
+    android:layout_height="wrap_content" android:text="@string/words_help" android:layout_marginTop="4dp" android:layout_marginBottom="16dp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+<com.google.android.material.textfield.TextInputLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+<com.google.android.material.textfield.TextInputEditText android:id="@+id/word" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/words_hint" android:imeOptions="actionDone" android:inputType="textNoSuggestions" android:maxLines="1" android:textColorHint="@color/mute" android:textSize="15sp" />
+</com.google.android.material.textfield.TextInputLayout>
+<Button android:id="@+id/add" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="@string/add" />
+</LinearLayout>
+<com.google.android.material.chip.ChipGroup android:id="@+id/chips" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="0dp" />
+<TextView android:id="@+id/empty" style="@style/Text.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:paddingVertical="24dp" android:text="@string/words_empty" android:textColor="@color/mute" />
+</LinearLayout>
+</androidx.core.widget.NestedScrollView>
