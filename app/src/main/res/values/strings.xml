@@ -96,4 +96,7 @@
     <string name="words_empty">아직 등록한 단어가 없습니다</string>
     <string name="add">추가</string>
     <string name="remove_word_fmt">%1$s 삭제</string>
+    <string name="fallback_stt_label">음성 인식 모델</string>
+    <string name="fallback_corr_label">문장 교정 모델</string>
+    <string name="fallback_models_help">내 서버가 안 될 때 쓸 모델입니다. 비워두면 기본 모델을 씁니다.</string>
 </resources>

@@ -20,6 +20,8 @@ object Prefs {
     const val KEY_CORR_URL = "correction_url"
     const val KEY_CORR_KEY = "correction_key"
     const val KEY_CORR_PROVIDER = "correction_provider"
+    const val KEY_FALLBACK_STT_MODEL = "fallback_stt_model"
+    const val KEY_FALLBACK_CORR_MODEL = "fallback_correction_model"
     const val KEY_FALLBACK = "fallback_openrouter"
     const val KEY_WORDS = "user_words"
     const val KEY_LAST_TIMING = "last_timing"
@@ -134,11 +136,23 @@ object Prefs {
     }
 
     /** OpenRouter target for when a custom server is down, or null if not allowed. */
-    fun fallbackFor(c: Context, primary: Endpoint, defaultModel: String): Endpoint? {
+    private fun fallbackFor(c: Context, primary: Endpoint, model: String): Endpoint? {
         val key = getApiKey(c)
         if (primary.isOpenRouter || !isFallback(c) || key.isBlank()) return null
-        return Endpoint(Endpoint.OPENROUTER_URL, key, defaultModel)
+        return Endpoint(Endpoint.OPENROUTER_URL, key, model)
     }
+
+    fun sttFallback(c: Context, primary: Endpoint) =
+        fallbackFor(c, primary, getFallbackSttModel(c).ifBlank { DEFAULT_STT_MODEL })
+
+    fun corrFallback(c: Context, primary: Endpoint) =
+        fallbackFor(c, primary, getFallbackCorrModel(c).ifBlank { DEFAULT_CORR_MODEL })
+
+    // Blank means the default model.
+    fun getFallbackSttModel(c: Context) = read(c, KEY_FALLBACK_STT_MODEL)
+    fun setFallbackSttModel(c: Context, v: String) = write(c, KEY_FALLBACK_STT_MODEL, v)
+    fun getFallbackCorrModel(c: Context) = read(c, KEY_FALLBACK_CORR_MODEL)
+    fun setFallbackCorrModel(c: Context, v: String) = write(c, KEY_FALLBACK_CORR_MODEL, v)
 
     fun isFallback(c: Context) = plain(c).getBoolean(KEY_FALLBACK, false)
     fun setFallback(c: Context, v: Boolean) =

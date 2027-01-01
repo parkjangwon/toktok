@@ -583,7 +583,7 @@ class ToktokOverlayService : Service() {
             val words = Prefs.getWords(this)
             val stt = Prefs.sttEndpoint(this)
             val raw = withFallback(
-                stt, Prefs.fallbackFor(this, stt, Prefs.DEFAULT_STT_MODEL)
+                stt, Prefs.sttFallback(this, stt)
             ) { SpeechApi.transcribe(it, bytes, words) }
             val sttDone = SystemClock.elapsedRealtime()
             if (raw.isBlank()) {
@@ -599,7 +599,7 @@ class ToktokOverlayService : Service() {
                 val corr = Prefs.corrEndpoint(this)
                 try {
                     withFallback(
-                        corr, Prefs.fallbackFor(this, corr, Prefs.DEFAULT_CORR_MODEL)
+                        corr, Prefs.corrFallback(this, corr)
                     ) { SpeechApi.correct(it, raw, words) }.ifBlank { raw }
                 } catch (e: IOException) {
                     // Don't lose what was said just because polishing failed.

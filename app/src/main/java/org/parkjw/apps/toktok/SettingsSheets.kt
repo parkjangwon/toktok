@@ -99,10 +99,20 @@ class SettingsSheets(
         val b = SheetOpenrouterBinding.inflate(activity.layoutInflater)
         b.key.setText(Prefs.getApiKey(activity))
         b.fallback.isChecked = Prefs.isFallback(activity)
+        b.sttModel.setText(Prefs.getFallbackSttModel(activity))
+        b.sttModel.hint = Prefs.DEFAULT_STT_MODEL
+        b.corrModel.setText(Prefs.getFallbackCorrModel(activity))
+        b.corrModel.hint = Prefs.DEFAULT_CORR_MODEL
+        b.fallbackModels.isVisible = b.fallback.isChecked
+        b.fallback.setOnCheckedChangeListener { _, checked ->
+            b.fallbackModels.isVisible = checked
+        }
         val dialog = open(b.root)
         b.save.setOnClickListener {
             Prefs.setApiKey(activity, b.key.value())
             Prefs.setFallback(activity, b.fallback.isChecked)
+            Prefs.setFallbackSttModel(activity, b.sttModel.value())
+            Prefs.setFallbackCorrModel(activity, b.corrModel.value())
             finish(dialog)
         }
     }

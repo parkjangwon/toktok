@@ -16,6 +16,17 @@
 </com.google.android.material.textfield.TextInputLayout>
 <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/fallback" android:layout_width="match_parent"
     android:layout_height="wrap_content" android:layout_marginTop="12dp" android:minHeight="48dp" android:text="@string/fallback_label" android:textColor="@color/ink" android:textSize="15sp" />
+<LinearLayout android:id="@+id/fallbackModels" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView style="@style/Text.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/fallback_stt_label" />
+<com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+<com.google.android.material.textfield.TextInputEditText android:id="@+id/sttModel" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textNoSuggestions" android:textColorHint="@color/mute" android:textSize="15sp" />
+</com.google.android.material.textfield.TextInputLayout>
+<TextView style="@style/Text.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/fallback_corr_label" />
+<com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+<com.google.android.material.textfield.TextInputEditText android:id="@+id/corrModel" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textNoSuggestions" android:textColorHint="@color/mute" android:textSize="15sp" />
+</com.google.android.material.textfield.TextInputLayout>
+<TextView style="@style/Text.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/fallback_models_help" />
+</LinearLayout>
 <Button android:id="@+id/save" android:layout_width="match_parent"
     android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/save" />
 </LinearLayout>
